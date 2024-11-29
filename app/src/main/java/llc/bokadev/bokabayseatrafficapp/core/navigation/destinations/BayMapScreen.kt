@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -16,8 +15,8 @@ import androidx.navigation.compose.composable
 import llc.amplitudo.flourish_V2.core.utils.Constants
 import llc.bokadev.bokabayseatrafficapp.core.navigation.Routes
 import llc.bokadev.bokabayseatrafficapp.core.navigation.Screen
-import llc.bokadev.bokabayseatrafficapp.presentation.BayMapScreen
-import llc.bokadev.bokabayseatrafficapp.presentation.BayMapViewModel
+import llc.bokadev.bokabayseatrafficapp.presentation.bay_map.BayMapScreen
+import llc.bokadev.bokabayseatrafficapp.presentation.bay_map.BayMapViewModel
 
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -26,14 +25,14 @@ import llc.bokadev.bokabayseatrafficapp.presentation.BayMapViewModel
 fun NavGraphBuilder.bayMapScreenComposable(
     navController: NavController,
     showSnackBar: (message: String) -> Unit,
-    launchPhoneIntent: (intent: Intent) -> Unit,
-    viewModel: BayMapViewModel
+    launchPhoneIntent: (intent: Intent) -> Unit
 ) {
     composable(route = Screen.BayMapScreen.route,
         enterTransition = { fadeIn(animationSpec = tween(Constants.ANIMATION_DURATION)) }) { backStackEntry ->
         val parentEntry = remember(backStackEntry) {
             navController.getBackStackEntry(Routes.ROOT)
         }
+        val viewModel = hiltViewModel<BayMapViewModel>()
         BayMapScreen(
             viewModel = viewModel,
             showSnackBar = showSnackBar,
