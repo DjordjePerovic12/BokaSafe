@@ -11,11 +11,19 @@ plugins {
     id("com.google.gms.google-services")
     id ("com.google.firebase.crashlytics")
 }
+// Secrets live outside git: app/keystore.properties and local.properties are gitignored.
+// CI can supply the same values as environment variables instead.
 val keystorePropertiesFile = rootProject.file("app/keystore.properties")
-// Initialize a new Properties() object called keystoreProperties.
-val keystoreProperties = Properties()
-// Load your keystore.properties file into the keystoreProperties object.
-keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) load(FileInputStream(keystorePropertiesFile))
+}
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) load(FileInputStream(file))
+}
+fun secret(name: String, props: Properties = localProperties): String? =
+    props.getProperty(name) ?: System.getenv(name) ?: project.findProperty(name) as String?
+val hasSigningConfig = secret("StorePath", keystoreProperties) != null
 
 android {
     namespace = "llc.bokadev.bokasafe"
@@ -23,11 +31,13 @@ android {
 
 
     signingConfigs {
-        create("bokadev") {
-            keyAlias = keystoreProperties["KeyAlias"] as String
-            keyPassword = keystoreProperties["KeyPassword"] as String
-            storeFile = file(keystoreProperties["StorePath"]!!)
-            storePassword = keystoreProperties["StorePassword"] as String
+        if (hasSigningConfig) {
+            create("bokadev") {
+                keyAlias = secret("KeyAlias", keystoreProperties)
+                keyPassword = secret("KeyPassword", keystoreProperties)
+                storeFile = file(secret("StorePath", keystoreProperties)!!)
+                storePassword = secret("StorePassword", keystoreProperties)
+            }
         }
     }
 
@@ -38,14 +48,13 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        val mapsApiKey: String? = project.findProperty("MAPS_API_KEY") as String?
-        manifestPlaceholders["mapsApiKey"] = mapsApiKey ?: ""
+        manifestPlaceholders["mapsApiKey"] = secret("MAPS_API_KEY") ?: ""
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("bokadev")
+            if (hasSigningConfig) signingConfig = signingConfigs.getByName("bokadev")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
